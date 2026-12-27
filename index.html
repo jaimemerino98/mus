@@ -2591,6 +2591,127 @@ const Mus = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = Mus;
 
+/* Baraja española de dibujo propio */
+const Deck = (() => {
+  const K = '#2a1a14', GO = '#eeb32b', GD = '#b9771a', RE = '#c32f27', BL = '#23589c', GR = '#2f7d43', SK = '#f0c49c', WH = '#fffaf0', ST = '#c9d9e6';
+  const NAME = { o: 'Oros', c: 'Copas', e: 'Espadas', b: 'Bastos' }, FIG = { 10: 'Sota', 11: 'Caballo', 12: 'Rey' }, GAPS = { o: 0, c: 1, e: 2, b: 3 };
+  const P = (d, f, w = 1.1) => `<path d="${d}" fill="${f}" stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const L = (d, c = K, w = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const C = (x, y, r, f, w = 1) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${K}" stroke-width="${w}"/>`;
+  const G = (x, y, k, s, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${s}</g>`;
+  const ring = (n, f) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${i * 360 / n})">${f}</g>`).join('');
+  const PIP = {
+    // moneda, 24 de diámetro
+    o: C(0, 0, 12, GO) + `<circle r="9.6" fill="none" stroke="${GD}" stroke-width="2" stroke-dasharray="1.5 1.52"/>` + C(0, 0, 7.6, RE, .8) + ring(8, `<path d="M0 0C-2.4-2.6-1.8-5.4 0-7C1.8-5.4 2.4-2.6 0 0Z" fill="${GO}" stroke="${K}" stroke-width=".5"/>`) + C(0, 0, 2.1, BL, .6),
+    // copa, 24 x 32
+    c: P('M-7 15.5C-7 12.5-2.5 12.5-2 8.5H2C2.5 12.5 7 12.5 7 15.5Z', GO) + P('M-11-13C-11 0-7 6 0 6S11 0 11-13Z', GO) + P('M-10.8-8.5C-10.3-4.6-9.6-2-8.2.6H8.2C9.6-2 10.3-4.6 10.8-8.5Z', RE, .8) + [-6, 0, 6].map(x => `<path d="M${x}-7.2 ${x + 2}-4 ${x}-.8 ${x - 2}-4Z" fill="${GO}"/>`).join('') + `<ellipse cy="-13" rx="11" ry="2.8" fill="${BL}" stroke="${K}" stroke-width="1.1"/>` + P('M-3.4 6H3.4L2.2 9H-2.2Z', BL, .8) + L('M-8-10.2C-7.8-9.8-7.8-9.8-7.7-9.4', WH, 1),
+    // espada, 16 x 48
+    e: P('M0-24 3.2-18 2.6 10H-2.6L-3.2-18Z', ST) + L('M0-18V8', '#6f8ea6', 1) + P('M-8 9.5C-5 11.5 5 11.5 8 9.5L8 13C5 14.4-5 14.4-8 13Z', GO) + P('M-1.9 13.8H1.9V20H-1.9Z', RE) + L('M-1.9 16H1.9M-1.9 18H1.9', GO, .7) + C(0, 22, 2.3, GO),
+    // basto, 16 x 48
+    b: P('M-2.4 23C-2.8 10-5.6 0-5.4-13C-5.3-21-3-24 .4-24C4.6-24 6-20 5.6-13C5 0 2.8 10 2.6 23Z', GR) + P('M-5.2-6-9.4-10.6-7-12.6-5.3-10.5Z', GR) + P('M4.6-1 9-5.6 6.8-7.8 5.2-6Z', GR) + P('M-4 7-7 3.6-5.2 2-4.4 3Z', GR) + C(-8.2, -11.6, 1.7, '#e5b777', .8) + C(7.9, -6.7, 1.7, '#e5b777', .8) + `<ellipse cx=".2" cy="-21.6" rx="3.4" ry="1.8" fill="#e5b777" stroke="${K}" stroke-width=".8"/>` + L('M-2-16C-2.6-8-1-2-1 4M2.4-14C2.6-9 1.6-5 1.4 0M.4 7V17', '#9ccb74', 1.1)
+  };
+  const col2 = [30, 70], col3 = [26, 50, 74];
+  const LAY = {
+    round: { 2: [[50, 45, 1.65], [50, 109, 1.65]], 3: [[50, 38, 1.4], [50, 77, 1.4], [50, 116, 1.4]], 4: [[31, 46, 1.35], [69, 46, 1.35], [31, 108, 1.35], [69, 108, 1.35]], 5: [[31, 43, 1.2], [69, 43, 1.2], [50, 77, 1.2], [31, 111, 1.2], [69, 111, 1.2]], 6: [[31, 41, 1.15], [69, 41, 1.15], [31, 77, 1.15], [69, 77, 1.15], [31, 113, 1.15], [69, 113, 1.15]], 7: [[31, 42, 1.05], [69, 42, 1.05], [50, 60, 1.05], [31, 79, 1.05], [69, 79, 1.05], [31, 114, 1.05], [69, 114, 1.05]] },
+    long: { 2: [[50, 45, 1.2], [50, 109, 1.2]], 3: [[50, 46, 1.15], [30, 104, 1.15], [70, 104, 1.15]], 4: [[31, 48, 1.12], [69, 48, 1.12], [31, 107, 1.12], [69, 107, 1.12]], 5: [[30, 48, 1.05], [70, 48, 1.05], [50, 77, 1.05], [30, 106, 1.05], [70, 106, 1.05]], 6: [...col3.map(x => [x, 48, 1.05]), ...col3.map(x => [x, 106, 1.05])], 7: [[30, 45, .86], [70, 45, .86], [50, 45, .86], [50, 88.5, .8], [28, 109, .86], [72, 109, .86], [50, 0, 0]] }
+  };
+  LAY.long[7] = [...col3.map(x => [x, 42, .78]), [50, 80, .78], ...col3.map(x => [x, 118, .78])];
+  LAY.long[5] = [[25, 47, 1], [75, 47, 1], [50, 77, 1], [25, 107, 1], [75, 107, 1]];
+  LAY.round[7] = [[28, 42, .9], [72, 42, .9], [50, 60, .9], [28, 78, .9], [72, 78, .9], [28, 114, .9], [72, 114, .9]];
+  LAY.cup = { 2: [[50, 45, 1.5], [50, 110, 1.5]], 3: [[50, 39, 1.08], [50, 77, 1.08], [50, 115, 1.08]], 4: [[32, 47, 1.2], [68, 47, 1.2], [32, 109, 1.2], [68, 109, 1.2]], 5: [[28, 43, 1], [72, 43, 1], [50, 77, 1], [28, 111, 1], [72, 111, 1]], 6: [[31, 41, 1.02], [69, 41, 1.02], [31, 77, 1.02], [69, 77, 1.02], [31, 113, 1.02], [69, 113, 1.02]], 7: [[27, 41, .85], [73, 41, .85], [50, 59, .85], [27, 77, .85], [73, 77, .85], [27, 113, .85], [73, 113, .85]] };
+  const leaf = `<path d="M0 0C3-4 3-9 0-13C-3-9-3-4 0 0Z" fill="${GR}" stroke="${K}" stroke-width=".8"/>`;
+  const ACE = {
+    o: G(50, 77, 1, ring(16, G(0, -29, .8, leaf, 35))) + G(50, 77, 2.35, PIP.o),
+    c: G(50, 78, 2.7, PIP.c), 
+    e: P('M20 104C32 90 68 90 80 104L74 112C62 102 38 102 26 112Z', RE) + G(50, 76, 2.1, PIP.e),
+    b: G(33, 98, 1.5, leaf, -50) + G(67, 90, 1.5, leaf, 50) + G(50, 77, 2.15, PIP.b)
+  };
+  const hold = (s, x, y) => G(x, y, { o: .92, c: .85, e: .98, b: .92 }[s], PIP[s]);
+  const PAL = { o: [RE, BL, GO], c: [BL, RE, GO], e: [RE, GR, ST], b: [GR, RE, GO] };
+  const eyes = (x, y) => `<path d="M${x - 4.6} ${y - 2.2}h3.2M${x + 1.4} ${y - 2.2}h3.2" stroke="${K}" stroke-width=".9"/><circle cx="${x - 3}" cy="${y}" r=".95" fill="${K}"/><circle cx="${x + 3}" cy="${y}" r=".95" fill="${K}"/>` + L(`M${x} ${y}L${x - .9} ${y + 3.4}H${x + .7}`, K, .7);
+  const gripY = { o: 60, c: 62, e: 66, b: 66 }, itemY = { o: 47, c: 48, e: 49, b: 49 };
+
+  function rey(s) {
+    const [A, B, T] = PAL[s], gy = gripY[s];
+    return P('M40 136C37 136 34 139 34 142H48V134ZM60 136C63 136 66 139 66 142H52V134Z', K)
+      + P('M33 56C22 66 19 104 17 138C28 134 34 140 42 136L50 139 58 136C66 140 72 134 83 138C81 104 78 66 67 56Z', A)
+      + P('M41 56H59L65 137C58 135 54 140 50 138C46 140 42 135 35 137Z', B)
+      + P('M46.5 58H53.5L54.6 137.6C52 138.6 48 138.6 45.4 137.6Z', GO, .8)
+      + [70, 82, 104, 116, 128].map(y => `<path d="M50 ${y - 4}L52.4 ${y} 50 ${y + 4} 47.6 ${y}Z" fill="${A}"/>`).join('')
+      + P('M38.4 91H61.6L62.2 96.5H37.8Z', GO, .9) + C(50, 93.8, 3, A, .8)
+      + L('M22 108C27 112 30 106 34 110M79 108C74 112 71 106 66 110', T, 2) + L('M19.5 128C25 131 29 126 33 129M80.5 128C75 131 71 126 67 129', T, 2)
+      + hold(s, 78, itemY[s])
+      + P(`M62 60C70 62 73 74 72 82L80 ${gy + 7} 76 ${gy}`, A) + P(`M64 64C68 78 74 84 79 80L81 ${gy + 4}L75 ${gy + 1}L73 72Z`, A) + C(78, gy, 3.6, SK)
+      + P('M36 62C28 70 25 82 28 90C32 94 40 92 45 88L43 82C39 84 36 84 35 82C36 76 38 72 40 68Z', A) + P('M42 81 46 88.6 43.4 90 39.6 83Z', GO, .8) + C(46.5, 85, 3.4, SK)
+      + P('M32 59C36 52 64 52 68 59C64 69 57 71 50 71S36 69 32 59Z', WH) + [[38, 60], [44, 64], [50, 66], [56, 64], [62, 60]].map(([x, y]) => L(`M${x} ${y}v2.4`, K, 1.3)).join('')
+      + P('M38.5 33C35 42 36 50 39 55H61C64 50 65 42 61.5 33Z', '#8a5a34')
+      + P('M41 32C40 44 43 50 50 50S60 44 59 32Z', SK)
+      + P('M40.6 40C40 54 44 63 50 64C56 63 60 54 59.4 40C57 44 54 44.4 50 44.4S43 44 40.6 40Z', '#8a5a34') + L('M46 53C46 57 47 60 48 61M54 53C54 57 53 60 52 61M50 54V62', '#4e2f1a', .8) + L('M47.6 48.4H52.4', RE, 1.5) + eyes(50, 38.4)
+      + P('M38 33 34.5 19 42.5 25 50 14.5 57.5 25 65.5 19 62 33C56 30.6 44 30.6 38 33Z', GO) + C(34.5, 18.6, 1.7, RE, .7) + C(50, 14.4, 1.9, RE, .7) + C(65.5, 18.6, 1.7, RE, .7) + `<circle cx="50" cy="27.4" r="1.7" fill="${BL}"/><circle cx="43.4" cy="28.4" r="1.2" fill="${RE}"/><circle cx="56.6" cy="28.4" r="1.2" fill="${RE}"/>`;
+  }
+  function sota(s) {
+    const [A, B, T] = PAL[s], gy = gripY[s] + 6;
+    return P('M16 141C28 136 66 136 78 141Z', '#c9a86a', .8)
+      + P('M38 60C27 74 24 96 26 114C32 112 36 114 40 112L46 62Z', B)
+      + P('M40 100H50L48 132H40.6Z', WH) + P('M50 100H60L60.4 132H53Z', A) + L('M41 108 49 106M41 115 48.6 113M41 122 48.4 120', RE, 1.6)
+      + P('M39.6 128H49L48.6 139H33C33 135.6 38 135 39.6 134Z', '#6b3a20') + P('M52.4 128H61V134C62.6 135 67.6 135.6 67.6 139H52.6Z', '#6b3a20')
+      + P('M38 62C42 57 58 57 62 62L59 84 66 107C60 110.6 55 106 50 109.6C45 106 40 110.6 34 107L41 84Z', A)
+      + L('M44 88 40.6 105M50 88V107M56 88 59.4 105', T, 1.8) + P('M40.6 82H59.4L60 87.4H40Z', GO, .9)
+      + [66, 71, 76].map(y => `<circle cx="50" cy="${y}" r="1.3" fill="${GO}" stroke="${K}" stroke-width=".5"/>`).join('')
+      + hold(s, 76, itemY[s] + 6)
+      + P(`M59 61C66 62 70 70 72 76L73 ${gy + 1}L79 ${gy + 4}C78 86 72 90 67 84C63 79 60 74 58 71Z`, A) + L('M62 64C64 70 67 76 70 80', T, 1.5) + C(76, gy, 3.5, SK)
+      + P('M41 61C33 66 28 76 31 84C33 89 38 89 41 86L38.6 80C39 76 41 73 43 70Z', A) + L('M37 66C34 72 33 78 34.6 83', T, 1.5) + C(40.6, 84.6, 3.3, SK)
+      + P('M40.6 60C44 56.6 56 56.6 59.4 60C57 65 43 65 40.6 60Z', WH)
+      + P('M39.4 36C36 46 37 53 41 57H59C63 53 64 46 60.6 36Z', '#d99b3a')
+      + P('M42 36C41 49 45 56 50 56S59 49 58 36Z', SK) + eyes(50, 44) + L('M47.6 51C49 52.2 51 52.2 52.4 51', RE, 1.3) + `<circle cx="44.8" cy="48.6" r="1.4" fill="#e58f78"/><circle cx="55.2" cy="48.6" r="1.4" fill="#e58f78"/>`
+      + P('M60 30C66 18 76 18 82 22C76 23 72 32 61 35Z', WH) + L('M62 32C67 26 72 23 77 22', T === GO ? RE : BL, .9)
+      + P('M37 37C35 25 44 21 51 22C60 22 65 28 63 37C55 33.6 45 33.6 37 37Z', B) + P('M36 38.4C44 34 56 34 64 38.4L63.4 34.6C56 30.6 44 30.6 36.6 34.6Z', GO, .9);
+  }
+  function caballo(s) {
+    const [A, B, T] = PAL[s], H = { o: '#f4efe6', c: '#a8673a', e: '#f4efe6', b: '#a8673a' }[s], M = { o: '#8d8f96', c: '#4a2a18', e: '#8d8f96', b: '#4a2a18' }[s];
+    return P('M10 141C28 137 66 137 80 141Z', '#c9a86a', .8)
+      + P('M78 92C90 92 90 108 86 124C82 118 84 106 76 102Z', M)
+      + P('M66 104 73 118 68 137H75L80 118 78 98Z', H) + P('M40 108 38 122 42 137H48.6L45.6 122 50 108Z', H)
+      + P('M32 86C36 80 72 80 78 90C84 100 79 112 68 111C58 114 46 114 38 110C28 106 28 94 32 86Z', H)
+      + P('M62 106 60 121 62 137H69L67 121 74 104Z', H) + P('M31 100C24 104 17 106 16 112L21 122 26 119.6 23.6 113.4 40 109Z', H)
+      + [['M42 134H48.6V138H41.6Z'], ['M68.6 134H75V138H67.6Z'], ['M62 134H69V138H61.4Z'], ['M20 119.6 25.4 117.4 27 121 21.4 123.6Z']].map(d => P(d[0], K, .6)).join('')
+      + P('M29 98C24 86 26 72 30 62L42 62C44 74 48 82 52 88C46 100 36 104 29 98Z', H)
+      + P('M30 60 32 53 36 58 40 54 41.6 63C40 71 33 71 28 75C25 80 21 83 17 81C13.6 79 14.6 74 17 71C20 65 24 61 30 60Z', H)
+      + P('M36 57C44 58 49 72 54 84C50 84 48 82 46 80C47 83 47 85 46 87C42 80 40 70 37 64Z', M)
+      + `<circle cx="28.6" cy="66.4" r="1.3" fill="${K}"/><circle cx="18" cy="76" r=".9" fill="${K}"/>` + L('M17.6 80C19.6 79.6 21 78.6 22 77.4')
+      + L('M24 63.6 27.6 75M22.4 74 32 66.4', RE, 1.8) + L('M26 73C34 82 40 82 48 79', RE, 1.8)
+      + P('M42 85H70L74 105C64 109 52 109 42 105Z', B) + L('M43 101.6C53 105 63 105 72.8 101.6', T, 2)
+      + L('M28 95C34 102 40 103 44 101M73 97C78 97 80 95 80.6 93', RE, 2)
+      + P('M52 84H64L57 104 58 116H50L49 103Z', B === RE ? BL : WH) + P('M49.6 112H58.4L58 122H43C43 118.4 48 118.4 49.6 117Z', '#6b3a20')
+      + P('M62 54C74 62 82 78 82 92C76 90 72 94 66 90L56 60Z', B)
+      + P('M46 57C50 53 60 53 64 57L63 76 67 90C60 94 50 94 45 90L48 76Z', A) + P('M47.6 74H63.4L63.8 79H47Z', GO, .9) + L('M52 82 50.6 90M56 82V91M60 82 62 90', T, 1.5)
+      + hold(s, 80, itemY[s] - 4)
+      + P(`M61 57C67 59 70 66 73 68L${76} ${gripY[s] - 6}L82 ${gripY[s] - 3}C82 74 76 80 70 77C65 74 61 70 60 67Z`, A) + C(80, gripY[s] - 5, 3.4, SK)
+      + P('M49 58C43 62 41 70 42 76L47 81 50 77 47.4 73C48 70 50 68 52 66Z', A) + C(47.4, 79.4, 3.1, SK)
+      + P('M47 56C50 53 60 53 63 56C60 60.6 50 60.6 47 56Z', WH)
+      + P('M46.6 34C44 43 45 50 48 54H62C65 50 66 43 63.4 34Z', '#5b3420') + P('M48 34C47 46 50 53 55 53S63 46 62 34Z', SK) + eyes(55, 41.4) + L('M52 46.8C54 45.8 56 45.8 58 46.8', '#5b3420', 1.6) + L('M53.4 49.2H56.6', RE, 1.2)
+      + P('M62 27C66 16 74 13 81 16C76 18 74 26 63 31Z', RE === B ? WH : RE)
+      + P('M42 35C46 30 47 22 55 21.6C63 22 64 30 68 35C60 32 50 32 42 35Z', B) + P('M40 36.6C49 31 61 31 70 36.6L68.6 33C60 28.6 50 28.6 41.4 33Z', GO, .9);
+  }
+  function pinta(s, y) {
+    const g = GAPS[s], a = 7, w = 7, seg = (86 - g * w) / (g + 1); let d = '';
+    for (let i = 0; i <= g; i++) { const x = a + i * (seg + w); d += `M${x} ${y}H${x + seg}`; }
+    return d;
+  }
+  const memo = {};
+  function card(c) {
+    if (memo[c]) return memo[c];
+    const s = c[0], v = +c.slice(1), face = v === 1 ? ACE[s] : v === 10 ? sota(s) : v === 11 ? caballo(s) : v === 12 ? rey(s) : LAY[{ o: 'round', c: 'cup' }[s] || 'long'][v].map(([x, y, k]) => G(x, y, k, PIP[s])).join('');
+    const num = `<text x="${v > 9 ? 10 : 11}" y="24" font-size="16" font-weight="800" letter-spacing="-.8" fill="${K}" stroke="#fdf8ea" stroke-width="3" paint-order="stroke">${v}</text>`;
+    const fig = v > 9 ? `<g transform="translate(4 8) scale(.87)">${face}</g>` : face;
+    return memo[c] = `<svg viewBox="0 0 100 154" role="img" aria-label="${FIG[v] || v} de ${NAME[s]}"><rect x=".5" y=".5" width="99" height="153" rx="7" fill="#fdf8ea" stroke="#d8cba8"/><path d="M7 7V147M93 7V147${pinta(s, 7)}${pinta(s, 147)}" stroke="${K}" stroke-width="1.1" fill="none"/>${fig}${num}<g transform="rotate(180 50 77)">${num}</g></svg>`;
+  }
+  let lat = ''; for (let y = 0; y < 11; y++) for (let x = 0; x < 7; x++) lat += `M${11 + x * 13} ${6 + y * 14.2}l6.5 7.1-6.5 7.1-6.5-7.1z`;
+  const BACK = `<svg viewBox="0 0 100 154" aria-hidden="true"><rect width="100" height="154" rx="7" fill="#fdf8ea"/><svg x="6" y="6" width="88" height="142" viewBox="6 6 88 142"><rect x="6" y="6" width="88" height="142" fill="${BL}"/><path d="${lat}" fill="none" stroke="#fdf8ea" stroke-width="1.6"/></svg></svg>`;
+  return { card, BACK };
+})();
+const card = Deck.card, BACK = Deck.BACK;
+
 /* Conexión: mensajes cifrados por un buzón público (MQTT) y, en cuanto se puede, directos entre móviles (WebRTC). */
 const Net = (() => {
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -2813,30 +2934,6 @@ async function awake() { try { lock = await navigator.wakeLock.request('screen')
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && role) { awake(); if (net) { if (!net.up) net.kick(); if (role === 'c') hi(); } } });
 document.addEventListener('pointerdown', () => { if (role && (!lock || lock.released)) awake(); });
 window.addEventListener('beforeunload', e => { if (role === 'h' && G && G.phase !== 'lobby') e.preventDefault(); });
-
-/* ---------- Cartas ---------- */
-const SUIT = { o: ['Oros', '#d99a1c'], c: ['Copas', '#c23b2a'], e: ['Espadas', '#2a62a8'], b: ['Bastos', '#3b7a3a'] };
-const GAPS = { o: 0, c: 1, e: 2, b: 3 };
-const PIP = {
-  o: '<circle r="10" fill="#d99a1c"/><circle r="7" fill="none" stroke="#fff3cf" stroke-width="1.4"/><path d="M0-5 1.5-1.5 5 0 1.5 1.5 0 5-1.5 1.5-5 0-1.5-1.5Z" fill="#fff3cf"/>',
-  c: '<path d="M-8-10H8C8-1 5 2 1.6 3V7H6V10H-6V7H-1.6V3C-5 2-8-1-8-10Z" fill="#c23b2a"/><path d="M-8-10H8L7.6-7H-7.6Z" fill="#e7b23c"/>',
-  e: '<path d="M0-11 2.6-7V4H-2.6V-7Z" fill="#2a62a8"/><path d="M-6 4H6V6.4H-6Z" fill="#d99a1c"/><path d="M-1.4 6.4H1.4V11H-1.4Z" fill="#7a3a22"/>',
-  b: '<path d="M-3 11C-2 3-5-4-4-9-3-12 4-12 4.6-8 5-3 2 4 3 11Z" fill="#3b7a3a"/><path d="M-4-3-8-6M4 0 8-3" stroke="#3b7a3a" stroke-width="2.6" stroke-linecap="round"/><path d="M0-7V7" stroke="#a9cf7d" stroke-width="1.2"/>'
-};
-const FIG = { 10: 'Sota', 11: 'Caballo', 12: 'Rey' };
-function pinta(s, y) { // el marco se corta según el palo: oros 0, copas 1, espadas 2, bastos 3
-  const g = GAPS[s], L = 8, R = 92, w = 7, seg = (R - L - g * w) / (g + 1); let d = '';
-  for (let i = 0; i <= g; i++) { const x = L + i * (seg + w); d += `M${x} ${y}H${x + seg}`; }
-  return d;
-}
-function card(c) {
-  const s = c[0], v = +c.slice(1), col = SUIT[s][1];
-  const spots = { 1: [[50, 76, 2.6]], 2: [[50, 48, 1.5], [50, 106, 1.5]], 3: [[50, 38, 1.25], [50, 77, 1.25], [50, 116, 1.25]], 4: [[32, 48], [68, 48], [32, 106], [68, 106]], 5: [[32, 44], [68, 44], [50, 77], [32, 110], [68, 110]], 6: [[32, 40], [68, 40], [32, 77], [68, 77], [32, 114], [68, 114]], 7: [[32, 40], [68, 40], [50, 59], [32, 79], [68, 79], [32, 115], [68, 115]] }[v];
-  const body = spots ? spots.map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k || 1.15})">${PIP[s]}</g>`).join('')
-    : `<g transform="translate(50 66) scale(2.1)">${PIP[s]}</g><text x="50" y="118" text-anchor="middle" font-size="19" font-weight="700" fill="${col}">${FIG[v]}</text>`;
-  return `<svg viewBox="0 0 100 154" role="img" aria-label="${FIG[v] || v} de ${SUIT[s][0]}"><rect x=".5" y=".5" width="99" height="153" rx="8" fill="#fbf5e4"/><path d="M8 8V146M92 8V146${pinta(s, 8)}${pinta(s, 146)}" stroke="${col}" stroke-width="1.5" fill="none"/><text x="13" y="27" font-size="19" font-weight="800" fill="${col}">${v}</text><text x="87" y="140" text-anchor="end" font-size="19" font-weight="800" fill="${col}">${v}</text>${body}</svg>`;
-}
-const BACK = '<svg viewBox="0 0 100 154" aria-hidden="true"><rect width="100" height="154" rx="8" fill="#fbf5e4"/><rect x="7" y="7" width="86" height="140" rx="4" fill="#8f2f25"/><path d="M7 42 50 7 93 42M7 77 50 42 93 77M7 112 50 77 93 112M7 147 50 112 93 147" stroke="#e8c9a0" stroke-width="3" fill="none"/></svg>';
 
 /* ---------- Pantallas ---------- */
 const LN = { grande: 'Grande', chica: 'Chica', pares: 'Pares', juego: 'Juego', punto: 'Punto' };
