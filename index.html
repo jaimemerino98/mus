@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12332a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="referrer" content="no-referrer"><title>Mus</title>
+<link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Mus">
+<meta property="og:type" content="website"><meta property="og:title" content="Mus"><meta property="og:description" content="Siéntate a la mesa: cuatro jugadores, cada uno con su móvil."><meta property="og:url" content="https://jaimemerino98.github.io/mus/"><meta property="og:image" content="https://jaimemerino98.github.io/mus/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>:root{--felt:#1d4a3c;--deep:#12332a;--line:#3c6b5b;--cream:#fbf5e4;--soft:#bcd2c6;--gold:#eab43a;--red:#c23b2a;--ink:#1c2a24;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--deep);color:var(--cream);font:16px/1.35 "Avenir Next",Avenir,"Segoe UI",Roboto,sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none}
@@ -2642,7 +2644,7 @@ const Deck = (() => {
   const eyes = (x, y) => `<path d="M${x - 4.6} ${y - 2.2}h3.2M${x + 1.4} ${y - 2.2}h3.2" stroke="${K}" stroke-width=".9"/><circle cx="${x - 3}" cy="${y}" r=".95" fill="${K}"/><circle cx="${x + 3}" cy="${y}" r=".95" fill="${K}"/>` + L(`M${x} ${y}L${x - .9} ${y + 3.4}H${x + .7}`, K, .7);
   const gripY = { o: 60, c: 62, e: 66, b: 66 }, itemY = { o: 47, c: 48, e: 49, b: 49 };
 
-  function rey(s) {
+  function rey(s, bust) {
     const [A, B, T] = PAL[s], gy = gripY[s];
     return P('M40 136C37 136 34 139 34 142H48V134ZM60 136C63 136 66 139 66 142H52V134Z', K)
       + P('M33 56C22 66 19 104 17 138C28 134 34 140 42 136L50 139 58 136C66 140 72 134 83 138C81 104 78 66 67 56Z', A)
@@ -2651,8 +2653,8 @@ const Deck = (() => {
       + [70, 82, 104, 116, 128].map(y => `<path d="M50 ${y - 4}L52.4 ${y} 50 ${y + 4} 47.6 ${y}Z" fill="${A}"/>`).join('')
       + P('M38.4 91H61.6L62.2 96.5H37.8Z', GO, .9) + C(50, 93.8, 3, A, .8)
       + L('M22 108C27 112 30 106 34 110M79 108C74 112 71 106 66 110', T, 2) + L('M19.5 128C25 131 29 126 33 129M80.5 128C75 131 71 126 67 129', T, 2)
-      + hold(s, 78, itemY[s])
-      + P(`M62 60C70 62 73 74 72 82L80 ${gy + 7} 76 ${gy}`, A) + P(`M64 64C68 78 74 84 79 80L81 ${gy + 4}L75 ${gy + 1}L73 72Z`, A) + C(78, gy, 3.6, SK)
+      + (bust ? '' : hold(s, 78, itemY[s])
+      + P(`M62 60C70 62 73 74 72 82L80 ${gy + 7} 76 ${gy}`, A) + P(`M64 64C68 78 74 84 79 80L81 ${gy + 4}L75 ${gy + 1}L73 72Z`, A) + C(78, gy, 3.6, SK))
       + P('M36 62C28 70 25 82 28 90C32 94 40 92 45 88L43 82C39 84 36 84 35 82C36 76 38 72 40 68Z', A) + P('M42 81 46 88.6 43.4 90 39.6 83Z', GO, .8) + C(46.5, 85, 3.4, SK)
       + P('M32 59C36 52 64 52 68 59C64 69 57 71 50 71S36 69 32 59Z', WH) + [[38, 60], [44, 64], [50, 66], [56, 64], [62, 60]].map(([x, y]) => L(`M${x} ${y}v2.4`, K, 1.3)).join('')
       + P('M38.5 33C35 42 36 50 39 55H61C64 50 65 42 61.5 33Z', '#8a5a34')
@@ -2719,7 +2721,7 @@ const Deck = (() => {
   }
   let lat = ''; for (let y = 0; y < 11; y++) for (let x = 0; x < 7; x++) lat += `M${11 + x * 13} ${6 + y * 14.2}l6.5 7.1-6.5 7.1-6.5-7.1z`;
   const BACK = `<svg viewBox="0 0 100 154" aria-hidden="true"><rect width="100" height="154" rx="7" fill="#fdf8ea"/><svg x="6" y="6" width="88" height="142" viewBox="6 6 88 142"><rect x="6" y="6" width="88" height="142" fill="${BL}"/><path d="${lat}" fill="none" stroke="#fdf8ea" stroke-width="1.6"/></svg></svg>`;
-  return { card, BACK };
+  return { card, BACK, PIP, rey };
 })();
 const card = Deck.card, BACK = Deck.BACK;
 
