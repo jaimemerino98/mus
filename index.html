@@ -47,7 +47,13 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .say{font-size:14px}
 @media (max-height:620px){.mini:not(.big){display:none}.mid strong{font-size:15px;margin-bottom:2px}.mid li{padding:1px 6px;font-size:14px;line-height:1.2}.felt{padding:3px;gap:0}.p{padding:1px 4px}.top{display:flex;gap:8px;justify-content:center;align-items:baseline}.top .say,.top .tg{min-height:0}.table{gap:6px;padding-top:6px;padding-bottom:6px}.hand svg{max-height:18dvh}.acts button{min-height:44px}}
-</style></head><body><div id="app"></div><script>//---------------------------------------------------------------------
+
+mark{background:var(--gold);color:var(--ink);font-weight:700;border-radius:4px;padding:0 5px}
+.cut{color:var(--gold);font-weight:700;font-size:14px;margin:-3px 0 5px;overflow-wrap:anywhere}
+#flash{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.9);width:min(340px,86vw);padding:18px 16px;border-radius:16px;background:var(--gold);color:var(--ink);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 8px 30px #0008}
+#flash.on{opacity:1;transform:translate(-50%,-50%)}#flash.them{background:#8fb3d9}
+#flash b{display:block;font-size:28px;line-height:1.15;overflow-wrap:anywhere}#flash span{font-size:18px;font-weight:600}
+</style></head><body><div id="app"></div><div id="flash" role="status"></div><script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
 //
@@ -2412,7 +2418,13 @@ const Mus = (() => {
     log(st, 'Reparto nuevo. Mano: ' + name(st, st.mano));
     musRound(st);
   }
-  function musRound(st) { st.phase = 'mus'; st.queue = order(st.mano); st.turn = st.queue[0]; st.said = ['', '', '', '']; }
+  const es4567 = h => h.map(c => +c.slice(1)).sort((a, b) => a - b).join() === '4,5,6,7';
+  // Tras cada reparto: quien tenga 4-5-6-7 decide, antes de hablar de mus, si cambia las cuatro
+  function musRound(st) { st.cut = null; st.said = ['', '', '', '']; st.swap = order(st.mano).filter(s => es4567(st.hands[s])); talk(st); }
+  function talk(st) {
+    if (st.swap.length) { st.phase = 'cuatro'; st.queue = []; st.turn = st.swap[0]; }
+    else { st.phase = 'mus'; st.queue = order(st.mano); st.turn = st.queue[0]; }
+  }
 
   function draw(st) {
     if (!st.deck.length) { st.deck = shuffle(st.pile); st.pile = []; }
@@ -2492,6 +2504,15 @@ const Mus = (() => {
       return true;
     }
     if (s !== st.turn) return false;
+    if (st.phase === 'cuatro') {
+      if (a.t === 'cambio') {
+        const old = st.hands[s], h = []; while (h.length < 4) h.push(draw(st));
+        st.hands[s] = h; st.pile.push(...old); say(st, s, 'Cambia 4-5-6-7');
+        if (!es4567(h)) st.swap.shift();
+      } else if (a.t === 'quedo') { say(st, s, 'Se queda'); st.swap.shift(); }
+      else return false;
+      st.step++; talk(st); return true;
+    }
     if (st.phase === 'mus') {
       if (a.t === 'mus') {
         say(st, s, 'Mus'); st.queue.shift(); st.step++;
@@ -2499,7 +2520,7 @@ const Mus = (() => {
         else { st.phase = 'descarte'; st.turn = null; st.discards = [null, null, null, null]; }
         return true;
       }
-      if (a.t === 'corto') { log(st, name(st, s) + ': No hay mus'); st.step++; enter(st, 0); return true; }
+      if (a.t === 'corto') { log(st, name(st, s) + ': No hay mus'); st.step++; st.cut = s; enter(st, 0); st.said[s] = 'No hay mus'; return true; }
       return false;
     }
     if (st.phase !== 'envite') return false;
@@ -2553,7 +2574,7 @@ const Mus = (() => {
       score: st.score, games: st.games, target: st.target, best: st.best, said: st.said, log: st.log.slice(-6), key: key(st)
     };
     if (st.phase === 'lobby') return v;
-    Object.assign(v, { mano: st.mano, turn: st.turn, lance: st.lance, bet: st.bet, decl: st.decl, res: st.res, hand: me === null ? null : st.hands[me] });
+    Object.assign(v, { mano: st.mano, cut: st.cut === undefined ? null : st.cut, turn: st.turn, lance: st.lance, bet: st.bet, decl: st.decl, res: st.res, hand: me === null ? null : st.hands[me] });
     if (st.phase === 'descarte') v.done = st.discards.map(Boolean);
     if (st.phase === 'fin') Object.assign(v, { hands: st.hands, summary: st.summary, ready: st.ready, gameWon: st.gameWon, matchWon: st.matchWon });
     return v;
@@ -2578,6 +2599,7 @@ const Mus = (() => {
       const c = [0, 1, 2, 3].filter(i => rk(h[i]) !== 12);
       return { t: 'descarte', c: c.length ? c : [0] };
     }
+    if (st.phase === 'cuatro') return { t: 'cambio' };
     if (st.phase === 'mus') {
       const p = pares(h), good = (p && p.t === 3) || sum(h) === 31 || (p && p.t === 2 && juego(h)) || desc(h)[2] === 12;
       return { t: good || luck < 0.06 ? 'corto' : 'mus' };
@@ -2923,10 +2945,23 @@ let wasLost = true;
 const hi = () => net && net.send({ t: 'hi', v: ver });
 const lost = () => role === 'c' && Date.now() - lastHost > 8000;
 
+let lastCut, flashT = 0; // undefined al entrar: no avisa de un corte antiguo
+function flash(s) {
+  const o = $('#flash'); clearTimeout(flashT);
+  const b = document.createElement('b'), t = document.createElement('span');
+  b.textContent = s === V.me ? 'Cortas tú' : 'Corta ' + V.seats[s].name; t.textContent = 'No hay mus';
+  o.replaceChildren(b, t); o.className = 'on ' + (V.me === null || s % 2 === V.me % 2 ? 'us' : 'them');
+  flashT = setTimeout(() => { o.className = ''; }, 2400);
+}
 function receive(d) {
   const [e, x] = d.v.split('.'), [e0, x0] = ver.split('.');
   if (e === e0 && +x <= +x0) return;
   ver = d.v; V = d.view; busy = false; wasLost = lost();
+  if (V.phase !== 'lobby') {
+    const c = V.cut === undefined ? null : V.cut;
+    if (c !== null && lastCut === null) flash(c);
+    lastCut = c;
+  }
   if (V.key !== lastKey) { lastKey = V.key; sel = []; confirmOrdago = false; amount = 2; }
   render();
 }
@@ -2995,6 +3030,7 @@ function score() {
 function person(s, pos) {
   const x = V.seats[s], act = V.turn === s, tags = [];
   if (V.mano === s) tags.push('Mano');
+  if (V.cut === s) tags.push('<mark>Cortó</mark>');
   if (V.decl.pares && V.decl.pares[s]) tags.push('Pares');
   if (V.decl.juego && V.decl.juego[s]) tags.push('Juego');
   const said = V.phase === 'descarte' ? (V.done[s] ? 'Listo' : 'Eligiendo…') : V.said[s];
@@ -3008,12 +3044,13 @@ function resText(l) {
 function centre() {
   const ls = ['grande', 'chica', 'pares', V.res.punto || V.lance === 'punto' ? 'punto' : 'juego'];
   let t = '';
-  if (V.phase === 'mus') t = '¿Hay mus?'; else if (V.phase === 'descarte') t = 'Descartes';
+  if (V.phase === 'cuatro') t = '4-5-6-7'; else if (V.phase === 'mus') t = '¿Hay mus?'; else if (V.phase === 'descarte') t = 'Descartes';
   else if (V.phase === 'envite') t = V.bet ? (V.bet.ordago ? `Órdago de ${nm(V.bet.by)}` : `${nm(V.bet.by)} envida: ${V.bet.total} en juego`) : `A ${LN[V.lance].toLowerCase()}`;
-  return `<div class="mid"><strong>${t}</strong><ul>${ls.map(l => `<li class="${V.lance === l ? 'on' : V.res[l] ? 'done' : ''}"><span>${LN[l]}</span><small>${resText(l)}</small></li>`).join('')}</ul></div>`;
+  return `<div class="mid"><strong>${t}</strong>${V.phase === 'envite' && V.cut !== null && V.cut !== undefined ? `<div class="cut">${V.cut === V.me ? 'Has cortado tú' : 'Ha cortado ' + nm(V.cut)}</div>` : ''}<ul>${ls.map(l => `<li class="${V.lance === l ? 'on' : V.res[l] ? 'done' : ''}"><span>${LN[l]}</span><small>${resText(l)}</small></li>`).join('')}</ul></div>`;
 }
 function actions() {
   if (V.phase === 'descarte') return V.done[V.me] ? '<p>Esperando a los demás.</p>' : `<p>Toca las cartas que quieres cambiar.</p>${btn('disc', sel.length ? `Descartar ${sel.length}` : 'Elige al menos una', 'main', !sel.length || busy)}`;
+  if (V.phase === 'cuatro') return V.turn === V.me ? `<p>Tienes 4-5-6-7. Puedes cambiar las cuatro cartas.</p><div class="row">${btn('do:cambio', 'Cambiar las cuatro', 'main', busy)}${btn('do:quedo', 'Me las quedo', '', busy)}</div>` : `<p>${nm(V.turn)} tiene 4-5-6-7 y puede cambiar las cuatro cartas.</p>`;
   if (V.turn !== V.me) return `<p>Le toca a ${nm(V.turn)}.</p>`;
   if (V.phase === 'mus') return `<div class="row">${btn('do:mus', 'Mus', 'main', busy)}${btn('do:corto', 'No hay mus', '', busy)}</div>`;
   const b = V.bet, max = 40, step = `<div class="step">${btn('less', '−', '', amount <= (b ? 1 : 2))}<output>${amount}</output>${btn('more', '+', '', amount >= max)}</div>`;
